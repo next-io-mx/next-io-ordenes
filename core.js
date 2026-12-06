@@ -9,6 +9,25 @@ export function closeErrors(o){const e=[];for(const [k,l] of [['client','cliente
 export function snapshot(o){const {versions,deletedAt,conflictHistory,...s}=structuredClone(o);return {...s,legend:LEGEND,closedAt:new Date().toISOString()};}
 export function validateBackup(b){return b?.format==='nextio-backup'&&b.schema===1&&typeof b.owner==='string'&&Array.isArray(b.records)&&b.records.length<=1000&&b.records.every(r=>validOrder(r.order)&&r.order.versions.every(v=>v&&Number.isInteger(v.number)&&v.snapshot&&Array.isArray(v.snapshot.photos)));}
 
+// Catálogo de clientes y equipos (local en cada aparato, ver README-SYNC §7).
+// No viaja por D1: cada aparato lo reconstruye a partir de las órdenes que
+// ya tiene (las órdenes sí sincronizan), así no hace falta un nuevo
+// endpoint ni resolución de conflictos para el catálogo.
+export const normalizeSearch=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export const clientKey=name=>normalizeSearch(name);
+export const equipmentKey=e=> [e?.type,e?.brand,e?.model].map(normalizeSearch).join('|');
+export function newCatalogClient(o={}){return {id:uuid(),kind:'client',name:String(o.name||o.client||'').trim(),site:String(o.site||'').trim(),address:String(o.address||'').trim(),contact:String(o.contact||'').trim(),phone:String(o.phone||'').trim(),updatedAt:new Date().toISOString()};}
+export function newCatalogEquipment(e={}){return {id:uuid(),kind:'equipment',type:String(e.type||'').trim(),brand:String(e.brand||'').trim(),model:String(e.model||'').trim(),serial:String(e.serial||'').trim(),location:String(e.location||'').trim(),notes:String(e.notes||'').trim(),updatedAt:new Date().toISOString()};}
+export function validCatalogEntry(e){if(!e||typeof e!=='object'||typeof e.id!=='string')return false;if(e.kind==='client')return typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=180;if(e.kind==='equipment')return [e.type,e.brand,e.model].some(v=>typeof v==='string'&&v.trim())&&[e.type,e.brand,e.model].every(v=>typeof v==='string'&&v.length<=180);return false;}
+const fillEmpty=(target,source,fields)=>{for(const f of fields)if(!String(target[f]??'').trim()&&String(source[f]??'').trim())target[f]=String(source[f]).trim();};
+export function upsertClient(list,o){const name=String(o?.client??o?.name??'').trim();if(!name)return [...list];const out=list.map(x=>({...x}));const found=out.find(x=>clientKey(x.name)===clientKey(name));if(found){fillEmpty(found,o,['site','address','contact','phone']);found.updatedAt=new Date().toISOString();return out;}out.push(newCatalogClient(o));return out;}
+export function upsertEquipment(list,e){if(!e||![e.type,e.brand,e.model].some(v=>String(v??'').trim()))return [...list];const out=list.map(x=>({...x}));const found=out.find(x=>equipmentKey(x)===equipmentKey(e));if(found){fillEmpty(found,e,['serial','location','notes']);found.updatedAt=new Date().toISOString();return out;}out.push(newCatalogEquipment(e));return out;}
+export function catalogFromOrder(clients,equipment,o){let c=upsertClient(clients,o);let e=equipment;for(const item of o?.equipment||[])e=upsertEquipment(e,item);return {clients:c,equipment:e};}
+export function matchCatalog(items,query,fields,limit=8){const tokens=normalizeSearch(query).split(/\s+/).filter(Boolean);if(!tokens.length)return [];const scored=items.map(item=>{const hay=fields.map(f=>normalizeSearch(item[f])).join(' ');if(!tokens.every(t=>hay.includes(t)))return null;const first=normalizeSearch(item[fields[0]]||'');return {item,score:(first.startsWith(tokens[0])?0:1)};}).filter(Boolean);scored.sort((a,b)=>a.score-b.score||normalizeSearch(a.item[fields[0]]).localeCompare(normalizeSearch(b.item[fields[0]])));return scored.slice(0,limit).map(s=>s.item);}
+export const matchClients=(clients,query)=>matchCatalog(clients,query,['name','site','address','contact','phone']);
+export const matchEquipment=(equipment,query)=>matchCatalog(equipment,query,['brand','model','type']);
+export function seedCatalog(){return {clients:[{id:uuid(),kind:'client',name:'IT Oropeza Ingenieros',site:'Coatzacoalcos',address:'Puerto Esmeralda',contact:'',phone:'',updatedAt:new Date().toISOString()}],equipment:[{id:uuid(),kind:'equipment',type:'Cámara',brand:'Dahua',model:'HAC-B1A21N-U-28',serial:'',location:'',notes:'Bullet 2 MP, lente 2.8 mm',updatedAt:new Date().toISOString()},{id:uuid(),kind:'equipment',type:'Grabador DVR',brand:'Dahua',model:'XVR 8 canales',serial:'',location:'',notes:'',updatedAt:new Date().toISOString()},{id:uuid(),kind:'equipment',type:'Disco duro',brand:'',model:'2 TB',serial:'',location:'En el grabador',notes:'',updatedAt:new Date().toISOString()}]};}
+
 // Internal lifecycle metadata leaves the six service sections and their limits unchanged.
 export const TRASH_MS=30*24*60*60*1000;
 export const trashExpired=(o,now=Date.now())=>!!o?.deletedAt&&Date.parse(o.deletedAt)+TRASH_MS<=now;

@@ -7,3 +7,12 @@ header{position:sticky;top:0;z-index:20}.connection{max-width:55%;overflow-wrap:
 @media(max-width:720px){header{flex-wrap:wrap;gap:6px;padding:10px 16px;align-items:center}.brand{display:flex;gap:10px;align-items:center}.brand strong{font-size:19px}.brand span{font-size:12px}.connection{max-width:100%;width:100%;text-align:left;font-size:14px}.connection small{font-size:13px}.connection .sync-error{max-height:2.8em}.order-entry{min-width:230px;max-width:270px;flex-shrink:0}.order-entry .order-item{min-width:0}.conflict-dialog{padding:14px}.conflict-head,.conflict-grid{gap:6px}.conflict-value,.conflict-head>div{padding:8px;font-size:13px}.conflict-field{padding:7px}}
 
 h1,h2,h3,.brand strong{font-family:Montserrat,Roboto,sans-serif}.brand img{width:44px;height:44px;border-radius:50%}.brand strong .io{color:#1586FC}
+/* Catálogo de clientes y equipos (local, solo en este aparato). */
+.client-field{position:relative}
+.suggest{position:absolute;left:0;right:0;top:calc(100% - 10px);z-index:30;background:#fff;border:1px solid var(--teal);border-radius:8px;box-shadow:0 8px 24px #0003;overflow:hidden}
+.suggest button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:10px 12px;background:#fff;font-weight:600}
+.suggest button:hover{background:#edf8f8}
+.suggest button small{display:block;color:#607480;font-weight:400;font-size:13px}
+.catalog-picker{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.catalog-picker label{flex:1;min-width:220px;margin-bottom:0}
+.catalog-picker button{white-space:nowrap}

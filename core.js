@@ -28,6 +28,14 @@ export const matchClients=(clients,query)=>matchCatalog(clients,query,['name','s
 export const matchEquipment=(equipment,query)=>matchCatalog(equipment,query,['brand','model','type']);
 export function seedCatalog(){return {clients:[{id:uuid(),kind:'client',name:'IT Oropeza Ingenieros',site:'Coatzacoalcos',address:'Puerto Esmeralda',contact:'',phone:'',updatedAt:new Date().toISOString()}],equipment:[{id:uuid(),kind:'equipment',type:'Cámara',brand:'Dahua',model:'HAC-B1A21N-U-28',serial:'',location:'',notes:'Bullet 2 MP, lente 2.8 mm',updatedAt:new Date().toISOString()},{id:uuid(),kind:'equipment',type:'Grabador DVR',brand:'Dahua',model:'XVR 8 canales',serial:'',location:'',notes:'',updatedAt:new Date().toISOString()},{id:uuid(),kind:'equipment',type:'Disco duro',brand:'',model:'2 TB',serial:'',location:'En el grabador',notes:'',updatedAt:new Date().toISOString()}]};}
 
+// Descartar una orden nueva: solo se pregunta cuando ya se escribieron
+// datos. Una orden vacía se cierra sin aviso; con datos, Cancelar la
+// mantiene abierta y "Sí, descartar" la borra sin dejar rastro (la orden
+// nueva no existe hasta Guardar, así que no va a Papelera).
+export const DISCARD_CONFIRM_MESSAGE='¿Seguro que quieres descartar esta orden? Se perderán los datos que escribiste';
+export function draftHasData(o){if(!o||typeof o!=='object')return false;const fresh=newOrder(false);for(const k of Object.keys(fresh)){if(['id','folio','date','updatedAt'].includes(k))continue;if(!sameValue(o[k],fresh[k]))return true;}return false;}
+export const shouldConfirmDiscard=o=>draftHasData(o);
+export function discardDecision(o,choice){if(!draftHasData(o))return {discarded:true,prompted:false};if(choice==='confirm')return {discarded:true,prompted:true};return {discarded:false,prompted:true};}
 // Internal lifecycle metadata leaves the six service sections and their limits unchanged.
 export const TRASH_MS=30*24*60*60*1000;
 export const trashExpired=(o,now=Date.now())=>!!o?.deletedAt&&Date.parse(o.deletedAt)+TRASH_MS<=now;

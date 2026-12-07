@@ -1,6 +1,6 @@
 {
-  "name": "NEXT IO · Órdenes de servicio",
-  "short_name": "Órdenes NEXT IO",
+  "name": "NEXT IO · Órdenes 360",
+  "short_name": "Órdenes 360",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -33,5 +33,5 @@
     }
   ],
   "id": "./",
-  "description": "Órdenes de servicio de NEXT IO. Versión local: funciona sin internet y sin cuenta; los datos quedan en el aparato."
+  "description": "Órdenes 360 de NEXT IO. Versión local: funciona sin internet y sin cuenta; los datos quedan en el aparato."
 }
